@@ -1,0 +1,143 @@
+ 
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#115e59">
+<title>NeuroTakip</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f0f4f8;color:#183044;font-family:-apple-system,BlinkMacSystemFont,sans-serif}
+header{background:#115e59;color:white;padding:24px}
+header h1{margin:0;font-size:28px}
+header p{margin:8px 0 0;opacity:.8}
+main{max-width:800px;margin:auto;padding:16px}
+nav{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+button,input,select{font:inherit}
+button{border:0;border-radius:12px;padding:15px;cursor:pointer}
+nav button{background:white;color:#115e59;text-align:left;font-weight:600}
+nav button.active{background:#115e59;color:white}
+.panel{background:white;border-radius:16px;padding:18px;margin-top:18px}
+input,select{width:100%;padding:12px;margin:6px 0;border:1px solid #ccd5df;border-radius:10px}
+.primary{background:#115e59;color:white;width:100%;margin-top:10px}
+.item{padding:14px 0;border-bottom:1px solid #ddd}
+.item button{padding:8px;margin:6px 5px 0 0}
+.done{opacity:.55;text-decoration:line-through}
+small{color:#64748b}
+.warning{font-size:12px;color:#64748b;padding:12px 0}
+@media(prefers-color-scheme:dark){
+body{background:#101820;color:#e4edf4}
+.panel,nav button{background:#20303c;color:#e4edf4}
+input,select{background:#17232e;color:white}
+}
+</style>
+</head>
+<body>
+<header>
+<h1>🧠 NeuroTakip</h1>
+<p>Kişisel klinik asistanı</p>
+</header>
+<main>
+<p id="today"></p>
+<nav id="menu"></nav>
+<div class="panel">
+<h2 id="heading"></h2>
+<input id="task" placeholder="Genel görev veya kurgusal kayıt">
+<input id="date" type="date">
+<select id="priority">
+<option>Normal</option>
+<option>Öncelikli</option>
+</select>
+<button class="primary" onclick="add()">+ Yeni kayıt ekle</button>
+</div>
+<div class="panel">
+<h3>Kayıtlar</h3>
+<div id="list"></div>
+</div>
+<p class="warning">Demo sürümü. Gerçek hasta bilgisi girmeyiniz. Kayıtlar yalnızca bu tarayıcıda saklanır.</p>
+</main>
+<script>
+const modules=[
+"🛏️ Servis",
+"❤️ Yoğun bakım",
+"🏥 Ameliyat listesi",
+"🚑 Acil konsültasyon",
+"📅 Nöbet listesi",
+"📋 Günlük görevler"
+];
+let current=0;
+let records=[];
+try{
+records=JSON.parse(localStorage.getItem("neuroTasks")||"[]");
+}catch(e){}
+const el=id=>document.getElementById(id);
+el("today").textContent=new Date().toLocaleDateString("tr-TR",{dateStyle:"full"});
+function save(){
+try{
+localStorage.setItem("neuroTasks",JSON.stringify(records));
+}catch(e){alert("Yerel kayıt yapılamadı.");}
+render();
+}
+function render(){
+el("menu").replaceChildren();
+modules.forEach((m,i)=>{
+const b=document.createElement("button");
+b.textContent=m;
+b.className=i===current?"active":"";
+b.onclick=()=>{current=i;render()};
+el("menu").append(b);
+});
+el("heading").textContent=modules[current];
+el("list").replaceChildren();
+const filtered=records.filter(r=>r.module===current);
+if(!filtered.length){
+el("list").textContent="Henüz kayıt bulunmuyor.";
+}
+filtered.forEach(r=>{
+const d=document.createElement("div");
+d.className="item";
+const t=document.createElement("strong");
+t.textContent=r.task;
+if(r.done)t.className="done";
+const info=document.createElement("p");
+info.textContent=(r.date||"Tarih belirtilmedi")+" · "+r.priority;
+const b=document.createElement("button");
+b.textContent=r.done?"Geri al":"✓ Tamamla";
+b.onclick=()=>{r.done=!r.done;save()};
+const e=document.createElement("button");
+e.textContent="Düzenle";
+e.onclick=()=>{
+const v=prompt("Kaydı düzenle",r.task);
+if(v&&v.trim()){r.task=v.trim();save()}
+};
+const x=document.createElement("button");
+x.textContent="Sil";
+x.onclick=()=>{
+if(confirm("Kayıt silinsin mi?")){
+records=records.filter(a=>a.id!==r.id);
+save();
+}};
+d.append(t,info,b,e,x);
+el("list").append(d);
+});
+}
+function add(){
+const task=el("task").value.trim();
+if(!task)return;
+records.push({
+id:Date.now(),
+module:current,
+task,
+date:el("date").value,
+priority:el("priority").value,
+done:false
+});
+el("task").value="";
+save();
+}
+render();
+</script>
+</body>
+</html>
